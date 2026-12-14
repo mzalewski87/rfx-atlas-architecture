@@ -17,7 +17,7 @@ const ARCHITECTURE_DATA = {
     subtitle: "Interactive Architecture Viewer & Resilience Simulator",
     badge: "GKE · Vertex AI",
     repoUrl: "https://github.com/mzalewski87/rfx-atlas-architecture",
-    lastReviewed: "2026-11-14"
+    lastReviewed: "2026-12-14"
   },
 
   canvas: { width: 1740, height: 1060 },
@@ -25,7 +25,7 @@ const ARCHITECTURE_DATA = {
   // ------------------------------------------------------------------ zones ---
   zones: [
     { id: "zone-workstation", x: 30, y: 30, w: 940, h: 160, cls: "zone-external",
-      title: "Engineer workstation", sub: "Browser · kubectl · deployment tooling · backups kept off-platform" },
+      title: "Engineer workstation", sub: "Browser · gcloud IAP tunnel · deployment tooling · backups kept off-platform" },
     { id: "zone-sources", x: 1000, y: 30, w: 710, h: 160, cls: "zone-external",
       title: "Public documentation sources (GET only, rate-limited, identified)", sub: "Egress through Cloud NAT" },
     { id: "zone-gcp", x: 30, y: 230, w: 1680, h: 800, cls: "zone-gcp",
@@ -43,7 +43,7 @@ const ARCHITECTURE_DATA = {
   // ------------------------------------------------------------------ nodes ---
   nodes: [
     { id: "browser", x: 50, y: 85, w: 200, h: 64, icon: "browser", title: "Web browser", sub: "React UI · SSE" },
-    { id: "tunnel", x: 270, y: 85, w: 200, h: 64, icon: "tunnel", title: "kubectl port-forward", sub: "localhost:8080 → gateway" },
+    { id: "tunnel", x: 270, y: 85, w: 200, h: 64, icon: "tunnel", title: "IAP tunnel", sub: "gcloud start-iap-tunnel · :8080" },
     { id: "tooling", x: 490, y: 85, w: 165, h: 64, icon: "tooling", title: "Deploy tooling", sub: "terraform · docker" },
     { id: "offsite", x: 675, y: 85, w: 280, h: 64, icon: "lock", title: "Off-platform backup", sub: "encrypted .rfxbak + passphrase" },
 
@@ -56,8 +56,11 @@ const ARCHITECTURE_DATA = {
     { id: "src-www", x: 1360, y: 132, w: 168, h: 46, icon: "docs", title: "paloaltonetworks.com", sub: "datasheets · authorised PDFs" },
     { id: "src-community", x: 1534, y: 132, w: 168, h: 46, icon: "docs", title: "LIVEcommunity (P3)", sub: "escalation only" },
 
-    { id: "control-plane", x: 60, y: 272, w: 300, h: 56, icon: "control", title: "GKE control plane", sub: "DNS endpoint · IAM-authorised" },
-    { id: "iam-user", x: 380, y: 272, w: 260, h: 56, icon: "iam", title: "Cloud IAM", sub: "user roles gate kubectl & secrets" },
+    { id: "iam-user", x: 60, y: 272, w: 260, h: 56, icon: "iam", title: "Cloud IAM", sub: "IAP port per person · kubectl · secrets" },
+    { id: "control-plane", x: 340, y: 272, w: 300, h: 56, icon: "control", title: "GKE control plane", sub: "private endpoint only · no external access" },
+    { id: "iap", x: 660, y: 272, w: 300, h: 56, icon: "shield", title: "Identity-Aware Proxy", sub: "TCP forwarding · IAM per port" },
+    { id: "gateway-ilb", x: 470, y: 355, w: 230, h: 40, icon: "gke", title: "Internal load balancer", sub: "gateway-internal · access VM only" },
+    { id: "access-vm", x: 720, y: 355, w: 220, h: 40, icon: "lock", title: "Access VM", sub: "no external IP · 8080 UI · 8888 kubectl" },
 
     { id: "gateway", x: 90, y: 455, w: 220, h: 64, icon: "nginx", title: "gateway", sub: "nginx · UI + /api proxy", badge: "×2" },
     { id: "api", x: 330, y: 455, w: 220, h: 64, icon: "api", title: "api", sub: "FastAPI · REST · SSE", badge: "×2" },
@@ -88,8 +91,11 @@ const ARCHITECTURE_DATA = {
   // cls: control | data | ai | egress | deploy | secret
   links: [
     { from: "browser", to: "tunnel", cls: "control" },
-    { from: "tunnel", to: "control-plane", cls: "control" },
-    { from: "control-plane", to: "gateway", cls: "control" },
+    { from: "tunnel", to: "iap", cls: "control" },
+    { from: "iap", to: "access-vm", cls: "control" },
+    { from: "access-vm", to: "gateway-ilb", cls: "control" },
+    { from: "gateway-ilb", to: "gateway", cls: "control" },
+    { from: "access-vm", to: "control-plane", cls: "deploy" },
     { from: "gateway", to: "api", cls: "data" },
     { from: "api", to: "queue", cls: "data" },
     { from: "api", to: "sql", cls: "data" },
@@ -119,7 +125,7 @@ const ARCHITECTURE_DATA = {
     { from: "nat", to: "src-koi", cls: "egress" },
     { from: "nat", to: "src-idira", cls: "egress" },
     { from: "nat", to: "src-community", cls: "egress" },
-    { from: "tooling", to: "control-plane", cls: "deploy" },
+    { from: "tooling", to: "iap", cls: "deploy" },
     { from: "tooling", to: "registry", cls: "deploy" },
     { from: "registry", to: "worker", cls: "deploy" },
     { from: "k8s-secrets", to: "api", cls: "secret" },
@@ -137,7 +143,7 @@ const ARCHITECTURE_DATA = {
     { id: "ai", label: "✨ Vertex AI", focus: "claude", zoom: 1.35, select: "claude" },
     { id: "gw", label: "🛡️ AI Gateway", focus: "ai-gateway", zoom: 1.35, select: "ai-gateway" },
     { id: "sources", label: "📚 Documentation sync", focus: "zone-sources", zoom: 1.1, select: "sync" },
-    { id: "access", label: "🔐 Access path", focus: "tunnel", zoom: 1.3, select: "tunnel" }
+    { id: "access", label: "🔐 Access path", focus: "access-vm", zoom: 1.3, select: "access-vm" }
   ],
 
   // ------------------------------------------------------------- components ---
@@ -155,13 +161,44 @@ const ARCHITECTURE_DATA = {
       }
     },
     tunnel: {
-      name: "kubectl port-forward", category: "Access path", icon: "tunnel",
-      summary: "The only way into the platform: an authenticated tunnel over the Kubernetes API to the gateway Service. There is no Ingress, no load balancer and no public IP.",
+      name: "IAP tunnel (tunnel client)", category: "Access path", icon: "tunnel",
+      summary: "The only way into the platform: an Identity-Aware Proxy TCP tunnel from the engineer's workstation to port 8080 of the access VM. There is no Ingress, no external load balancer and no public IP. Users get it as a tunnel client for macOS and Windows from the user menu (Downloads), filled in with the project and the access VM; only the Google Cloud CLI is needed.",
       details: {
-        "Command": "kubectl -n rfx-atlas port-forward svc/gateway 8080:80",
-        "Authentication": "Google identity (gke-gcloud-auth-plugin) + IAM",
+        "Command": "gcloud compute start-iap-tunnel <access VM> 8080 --local-host-port=localhost:8080",
+        "Authentication": "Google identity + IAM on the VM's IAP tunnel resource (port 8080 only for users)",
         "Exposure": "Loopback only on the engineer's workstation",
-        "Resilience": "The UI reconnects its event stream after a tunnel drop"
+        "Resilience": "Ends at a load balancer, not a pod: survives deploys and node upgrades; the client reconnects after a network drop and the UI reconnects its event stream",
+        "Since": "0.21.4 (before: kubectl port-forward over the cluster's DNS endpoint)"
+      }
+    },
+    iap: {
+      name: "Identity-Aware Proxy (TCP forwarding)", category: "Access path", icon: "shield",
+      summary: "Google's IAP forwards TCP from an authenticated, authorised Google identity to a port of the access VM, which has no external IP. The VM's firewall admits only IAP's address range. Which person may open which port is IAM on the VM's IAP tunnel resource, granted per person.",
+      details: {
+        "Users": "roles/iap.tunnelResourceAccessor with the condition destination.port == 8080, plus read access to that one VM; no cluster IAM, no Kubernetes RBAC",
+        "Operators": "the same role without the port condition (8080 and 8888) and Kubernetes access",
+        "Firewall": "35.235.240.0/20 (IAP) → tcp 22, 8080, 8888 on the access VM only",
+        "Refused": "a port outside the grant is refused by IAP (4033 not authorized)"
+      }
+    },
+    "access-vm": {
+      name: "Access VM", category: "Access path", icon: "lock",
+      summary: "One small VM in the VPC, the single entry point for people: it relays the UI to the gateway's internal load balancer and offers operators a proxy to the control plane's private endpoint. No external IP, no service account; reached only through IAP. Stateless — recreated from Terraform.",
+      details: {
+        "Machine": "e2-small, Debian 12, Shielded VM, OS Login, static internal address",
+        "Port 8080 (users)": "socat relay to the internal load balancer gateway-internal",
+        "Port 8888 (operators)": "HTTPS CONNECT proxy to the control plane's private endpoint :443 only; kubectl uses it as proxy-url (deploy/kube-access.sh)",
+        "Egress": "Cloud NAT for packages only",
+        "Source": "deploy/terraform/access.tf"
+      }
+    },
+    "gateway-ilb": {
+      name: "Internal load balancer (gateway-internal)", category: "Network", icon: "gke",
+      summary: "A Kubernetes Service of type LoadBalancer with the internal annotation: an internal passthrough load balancer in front of the gateway pods, at an address reserved by Terraform. It accepts traffic only from the access VM and has no external address.",
+      details: {
+        "Service": "gateway-internal (networking.gke.io/load-balancer-type: Internal)",
+        "Source ranges": "the access VM's address only (loadBalancerSourceRanges)",
+        "Backends": "both gateway replicas — a deploy or node drain never breaks the users' tunnel"
       }
     },
     tooling: {
@@ -169,7 +206,7 @@ const ARCHITECTURE_DATA = {
       summary: "Everything needed to deploy from an empty project: preflight checks, Terraform for the infrastructure, deploy.sh for images and manifests, post-deploy.sh for first-run tasks.",
       details: {
         "deploy/preflight.sh": "tools, gcloud + ADC credentials, billing, owner/editor (read-only)",
-        "deploy/terraform": "VPC, NAT, GKE Autopilot, Cloud SQL, bucket, registry, secrets, IAM (~45 resources)",
+        "deploy/terraform": "VPC, NAT, GKE Autopilot (private endpoint), access VM + IAP firewall rule, Cloud SQL, bucket, registry, secrets, IAM (~52 resources)",
         "deploy/deploy.sh": "build 3 images (content-hash tags) → push → Secrets → apply → init job → rollout",
         "deploy/post-deploy.sh": "model discovery + first documentation sync",
         "Guide": "docs/DEPLOYMENT.md"
@@ -217,23 +254,23 @@ const ARCHITECTURE_DATA = {
     },
     "control-plane": {
       name: "GKE control plane", category: "Kubernetes", icon: "control",
-      summary: "No public IP endpoint. kubectl reaches the API server through the GKE DNS endpoint; every request is authorised by Google IAM.",
-      details: { "Endpoint": "DNS endpoint (allow_external_traffic, IAM-gated)", "IP endpoint": "disabled", "Release channel": "REGULAR" }
+      summary: "Nothing answers from the internet: the API server has a private IP endpoint only, authorised networks allow no external range, and the DNS endpoint accepts no external traffic. Operators reach it through the access VM's proxy over IAP; every request is still authorised by Google IAM and Kubernetes RBAC.",
+      details: { "IP endpoint": "private only (enable_private_endpoint, private endpoint enforced)", "Authorised networks": "enabled, no CIDR blocks, Google Cloud public ranges off", "DNS endpoint": "external traffic off (from the VPC it would leave through Cloud NAT and count as external)", "kubectl": "get-credentials --internal-ip + proxy-url through the access VM (deploy/kube-access.sh)", "Release channel": "REGULAR", "Since": "0.21.4, after a security audit flagged the open DNS endpoint" }
     },
     "iam-user": {
       name: "Cloud IAM (operators)", category: "Identity", icon: "iam",
-      summary: "Operator access to the cluster and to Secret Manager (initial admin password) is governed by the operator's Google identity and project roles.",
-      details: { "Deployer": "Owner (or Editor + Project IAM Admin + Service Networking Admin)", "Daily use": "container access to port-forward" }
+      summary: "People's access is governed by their Google identity: users may open the IAP tunnel to port 8080 of the access VM and nothing else; operators also reach the cluster and Secret Manager (initial admin password).",
+      details: { "Deployer": "Owner (or Editor + Project IAM Admin + Service Networking Admin)", "Users": "IAP tunnel role on the access VM, condition destination.port == 8080, plus read access to that VM — granted per person outside Terraform", "Operators": "IAP tunnel role without the port condition + Kubernetes access" }
     },
     gateway: {
       name: "gateway (nginx)", category: "Workload", icon: "nginx",
       summary: "Serves the built web UI and proxies /api to the API. Same origin for UI and API; strict security headers; event streams unbuffered.",
-      details: { "Image": "gateway (web/dist + nginx.conf)", "Replicas": "2 on different nodes, disruption budget min 1", "Access": "kubectl port-forward (deploy/tunnel.sh reconnects when its pod goes)", "Resources": "50m CPU / 64–128 Mi", "Headers": "CSP default-src 'self', frame-ancestors 'none', nosniff", "Upload limit": "210 MB", "Identity": "none" }
+      details: { "Image": "gateway (web/dist + nginx.conf)", "Replicas": "2 on different nodes, disruption budget min 1", "Access": "internal load balancer gateway-internal, reached only from the access VM (IAP); ClusterIP Service for operators", "Resources": "50m CPU / 64–128 Mi", "Headers": "CSP default-src 'self', frame-ancestors 'none', nosniff", "Upload limit": "210 MB", "Identity": "none" }
     },
     api: {
       name: "api (FastAPI)", category: "Workload", icon: "api",
       summary: "REST API, server-sent events, uploads and access control. Enforces per-case access (creator, co-owners, collaborators, read-only members, administrators read-only) on every case endpoint, the job list and the event stream. Streams backups encrypted with the downloader's passphrase and decrypts uploaded ones. Serves the dashboard (case statistics, users online, live pool load) and the business status of cases (owners and administrators, with a comment). Holds no model permission.",
-      details: { "Replicas": "2 on different nodes, disruption budget min 1 (stateless between requests)", "Resources": "250m CPU / 512 Mi–1 Gi", "Service account": "rfx-atlas-api", "Permissions": "bucket objects, Koi secret versions (write-only)", "Auth": "Argon2 passwords, server-side sessions", "Contract": "docs/api/openapi.json", "Backups": "encrypt on download, decrypt on upload (4 GiB temporary disk)", "Previews": "DOCX / XLSX / PDF rendered to data, user guide as a PDF", "Memory export": "all memory entries and reference specifications as XLSX or JSON", "Downloads": "tunnel client for macOS / Windows, filled in with the cluster at download; reconnects by itself", "Archive": "archived cases visible to administrators only; restore with a reason", "Team review": "requirements leased one at a time (3 min, renewed), accepted ones never return" }
+      details: { "Replicas": "2 on different nodes, disruption budget min 1 (stateless between requests)", "Resources": "250m CPU / 512 Mi–1 Gi", "Service account": "rfx-atlas-api", "Permissions": "bucket objects, Koi secret versions (write-only)", "Auth": "Argon2 passwords, server-side sessions", "Contract": "docs/api/openapi.json", "Backups": "encrypt on download, decrypt on upload (4 GiB temporary disk)", "Previews": "DOCX / XLSX / PDF rendered to data, user guide as a PDF", "Memory export": "all memory entries and reference specifications as XLSX or JSON", "Downloads": "IAP tunnel client for macOS / Windows, filled in with the project and the access VM at download; reconnects by itself", "Archive": "archived cases visible to administrators only; restore with a reason", "Team review": "requirements leased one at a time (3 min, renewed), accepted ones never return" }
     },
     worker: {
       name: "worker", category: "Workload", icon: "worker",
@@ -298,7 +335,7 @@ const ARCHITECTURE_DATA = {
         "Format": "gzip'd tar (manifest, one JSONL per table, objects) encrypted with AES-256-GCM in 1 MiB frames",
         "Key": "scrypt from the administrator's passphrase — never stored by the platform",
         "Integrity": "header-bound associated data: truncated, reordered or altered files fail",
-        "Not included": "documentation corpus and index (re-synced), source credentials, tunnel IAM/RBAC",
+        "Not included": "documentation corpus and index (re-synced), source credentials, tunnel access (IAP IAM)",
         "Restore": "Backups page (upload → check → type RESTORE) or rfx-atlas-admin backup-restore",
         "Automatic": "every day at 05:30 (Europe/Warsaw); the ten newest packages stay in the bucket", "Reminder": "administrators see a bar while the newest backup is not downloaded, and after 7 days without a download"
       }
@@ -346,8 +383,8 @@ const ARCHITECTURE_DATA = {
       id: "flow-access", name: "1. Sign-in and UI access", color: "#38BDF8",
       description: "How an engineer reaches the platform without any public endpoint.",
       steps: [
-        { title: "Authenticated tunnel", text: "kubectl port-forward opens a tunnel through the GKE DNS endpoint; Google IAM authorises the engineer's identity.", nodes: ["browser", "tunnel", "control-plane"] },
-        { title: "Gateway", text: "The tunnel lands on the gateway Service. nginx serves the UI and proxies /api on the same origin.", nodes: ["control-plane", "gateway"] },
+        { title: "Authenticated tunnel", text: "The tunnel client (gcloud start-iap-tunnel) opens an Identity-Aware Proxy tunnel to port 8080 of the access VM; IAM on the VM's tunnel resource authorises the engineer's Google identity for that port only.", nodes: ["browser", "tunnel", "iap", "access-vm"] },
+        { title: "Gateway", text: "The access VM relays to the gateway's internal load balancer, which accepts only the VM. nginx serves the UI and proxies /api on the same origin.", nodes: ["access-vm", "gateway-ilb", "gateway"] },
         { title: "Sign-in", text: "The API verifies the Argon2 password hash and creates a server-side session; the browser gets an HTTP-only SameSite=Strict cookie.", nodes: ["gateway", "api", "sql"] },
         { title: "Clone", text: "Language, data residency and anonymisation are fixed for a case; a clone copies its files and redaction terms into a new case with new settings and reads the files again.", nodes: ["browser", "api", "gcs", "queue"] },
         { title: "Only my cases", text: "Case lists, jobs and the event stream are filtered to the cases the user created or was invited to (administrators: all, read-only).", nodes: ["api", "queue", "browser"] }
@@ -522,7 +559,7 @@ const ARCHITECTURE_DATA = {
       description: "The whole environment is gone — cluster, database, bucket — and the platform must come back as it was.",
       steps: [
         { phase: "Lost", status: "failure", message: "Nothing is left in the project: no database, no files, no in-project database backups.", affectedNodes: ["sql", "gcs", "backups"] },
-        { phase: "Redeploy", status: "action", message: "Terraform and deploy.sh stand up an empty platform from the repository in about 30 minutes.", affectedNodes: ["tooling", "control-plane", "init"] },
+        { phase: "Redeploy", status: "action", message: "Terraform and deploy.sh stand up an empty platform from the repository in about 30 minutes.", affectedNodes: ["tooling", "iap", "access-vm", "control-plane", "init"] },
         { phase: "Restore", status: "action", message: "The administrator uploads the latest off-platform backup with its passphrase and restores it: users, cases, files, results, overrides, memory, price lists and settings return 1:1.", affectedNodes: ["offsite", "api", "worker", "sql", "gcs"] },
         { phase: "Back in service", status: "restored", message: "Users sign in with their own passwords; the documentation re-syncs and the index rebuilds in the background; source credentials and tunnel access are re-applied.", affectedNodes: ["browser", "sync", "index-cache"] }
       ]
@@ -587,11 +624,11 @@ const ARCHITECTURE_DATA = {
     },
     {
       id: "scn-tunnel", tag: "Client", name: "Tunnel or network drops",
-      description: "The engineer's connection or the port-forward breaks.",
+      description: "The engineer's network drops and the IAP tunnel breaks. (A deploy or a node upgrade does not: the tunnel ends at the internal load balancer, which keeps serving from the remaining gateway replica.)",
       steps: [
         { phase: "Drop", status: "failure", message: "The browser loses the gateway; the event stream disconnects.", affectedNodes: ["tunnel", "browser"] },
         { phase: "Jobs continue", status: "action", message: "Jobs run server-side and are unaffected.", affectedNodes: ["worker", "queue"] },
-        { phase: "Reconnect", status: "restored", message: "After port-forward is restarted, EventSource reconnects with Last-Event-ID and the UI refetches — no event is lost.", affectedNodes: ["tunnel", "gateway", "api", "browser"] }
+        { phase: "Reconnect", status: "restored", message: "The tunnel client notices the failed health check and opens a new IAP tunnel; EventSource reconnects with Last-Event-ID and the UI refetches — no event is lost.", affectedNodes: ["tunnel", "iap", "access-vm", "gateway-ilb", "gateway", "api", "browser"] }
       ]
     },
     {
@@ -629,8 +666,8 @@ const ARCHITECTURE_DATA = {
     { title: "1. What RFx Atlas does", focus: "global", zoom: 1.0, content: `
       <p>RFx Atlas answers RFI / RFP / RFQ documents against the Palo Alto Networks portfolio: it ingests the tender, splits it into requirements, recommends the fitting products, grades every requirement against official documentation and produces a compliance matrix, a summary, a bill of materials and the customer's own file with answers filled in — in English and Polish.</p>
       <div class="callout-box"><strong>Every verdict is a proposal.</strong> The platform shows its evidence — cited passages with the decisive phrases highlighted — so an engineer can check it quickly.</div>` },
-    { title: "2. No public endpoint", focus: "tunnel", zoom: 1.35, content: `
-      <p>There is no Ingress, load balancer or public IP. Engineers reach the UI with <code>kubectl port-forward</code> through the GKE <strong>DNS endpoint</strong>, authorised by Google IAM. Nodes are private; Cloud SQL has a private IP only.</p>` },
+    { title: "2. No public endpoint", focus: "access-vm", zoom: 1.35, content: `
+      <p>Nothing is reachable from the internet: no Ingress, no external load balancer, no public IP, and the GKE control plane has a <strong>private endpoint only</strong>. People enter through one small <strong>access VM</strong> without an external IP, over <strong>Identity-Aware Proxy</strong>: users open port 8080, relayed to the gateway's internal load balancer; operators open port 8888, a proxy to the control plane. IAM decides per person and per port — users get the UI port and nothing in the cluster. Nodes are private; Cloud SQL has a private IP only.</p>` },
     { title: "3. Five workloads, one queue", focus: "zone-gke", zoom: 1.25, content: `
       <ul><li><strong>gateway</strong> — UI and /api proxy (same origin).</li><li><strong>api</strong> — REST, event stream, access control; no model permission.</li><li><strong>worker</strong> ×2 — the analysis pipeline, translation, index builds.</li><li><strong>worker-interactive</strong> ×2 — document renders, assistant turns, file intake, so they never wait behind an analysis.</li><li><strong>sync</strong> ×4 — documentation mirroring through versioned engine modules, engine verification and dry runs.</li></ul>
       <p>They coordinate through a PostgreSQL job queue (SKIP LOCKED, heartbeats) and an event log streamed to browsers.</p>` },

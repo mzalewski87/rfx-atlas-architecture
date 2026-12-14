@@ -13,7 +13,7 @@ The application source is in a private repository; this repository holds only th
 
 | Mode | Contents |
 |---|---|
-| **Overview** | Every component — engineer workstation, GKE Autopilot workloads, Cloud SQL (also the job queue and event log), Cloud Storage, Secret Manager, Artifact Registry, Workload Identity, Vertex AI (Gemini, Claude), Cloud NAT and the documentation sources — with a specification panel for each. |
+| **Overview** | Every component — engineer workstation, the IAP access path (access VM, internal load balancer), GKE Autopilot workloads, Cloud SQL (also the job queue and event log), Cloud Storage, Secret Manager, Artifact Registry, Workload Identity, Vertex AI (Gemini, Claude), Cloud NAT and the documentation sources — with a specification panel for each. |
 | **Traffic Flows** | Animated end-to-end flows: sign-in over the tunnel, tender ingest, judge and evaluation, outputs and write-back, an assistant turn, documentation sync and index build, the authenticated Koi source, and the deployment pipeline. |
 | **Failure Simulator** | What happens when parts fail: worker restarted mid-evaluation, worker crash (heartbeats and the reaper), model outage or missing quota, interrupted sync, tunnel drop, unauthorised access, sign-in challenge on an authenticated source. |
 | **Guided Walkthrough** | A short presentation of the main design decisions. |
@@ -23,8 +23,10 @@ Drag to pan, scroll to zoom, click a component for its specification, search fro
 ## Architecture at a glance
 
 - One Google Cloud project, region `europe-west4`, built by Terraform.
-- **No public endpoint**: private GKE nodes, no public control-plane IP (IAM-authorised DNS
-  endpoint), no Ingress or load balancer; users connect with `kubectl port-forward`.
+- **No public endpoint**: private GKE nodes, a private-only control-plane endpoint (DNS endpoint
+  closed to external traffic), no Ingress or external load balancer. People enter through one
+  access VM without an external IP over Identity-Aware Proxy: users open the UI port (relayed to the
+  gateway's internal load balancer), operators a proxy to the control plane; IAM decides per port.
 - Five workloads — `gateway` (UI + API proxy), `api`, `worker` ×2 (analysis), `worker-interactive` ×2 (renders, assistant, file intake), `sync` ×2 — coordinated through a
   PostgreSQL job queue (`SKIP LOCKED`, heartbeats) and an event log streamed to browsers (SSE).
 - Least privilege: one service account per workload via Workload Identity, no keys; only the workers
